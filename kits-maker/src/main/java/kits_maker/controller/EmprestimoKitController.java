@@ -110,5 +110,34 @@ public class EmprestimoKitController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/devolver")
+    public ResponseEntity<EmprestimoKit> devolver(@PathVariable Long id) {
+
+        EmprestimoKit emprestimo = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Emprestimo nao encontrado"
+                ));
+
+        if (!"EM_USO".equals(emprestimo.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Este kit ja foi devolvido"
+            );
+        }
+
+        LocalTime horarioDevolucao = LocalTime.now().withNano(0);
+
+        emprestimo.setHorarioDevolucaoReal(horarioDevolucao);
+
+        if (!horarioDevolucao.isAfter(emprestimo.getHorarioLimiteDevolucao())) {
+            emprestimo.setStatus("DEVOLVIDO_NO_PRAZO");
+        } else {
+            emprestimo.setStatus("DEVOLVIDO_COM_ATRASO");
+        }
+
+        repository.save(emprestimo);
+
+        return ResponseEntity.ok(emprestimo);
+    }
+
 }
 
